@@ -44,7 +44,15 @@ updates.
 ```sh
 ./scripts/setup-cli.sh
 ./bin/oberth init
-./bin/oberth-server --config ./oberth.yaml
+./bin/oberth-server --config ./.oberth.yaml
+```
+
+Leave the service running. The first start may download runtime dependencies
+before it is ready. In another terminal, from the same directory, run:
+
+```sh
+export PATH="$PWD/bin:$PATH"
+oberth daemon-status
 ```
 
 The service binds to loopback and requires a generated local token. Do not
@@ -86,30 +94,52 @@ for the capability contract, limitations, and deterministic local test scope.
 
 ## Run and review a task
 
-From a Git repository:
+On Linux or macOS, from the directory where you started the local service,
+set the token in your CLI terminal before switching to a clean test Git
+repository. The CLI otherwise looks for `data/local-token` in its current
+directory before checking the per-user config directory:
+
+```sh
+export OBERTH_AUTH_TOKEN="$(cat ./data/local-token)"
+cd /path/to/test-repo
+```
+
+Do not paste the token into commands, logs, or tracked files. After you're done
+using the CLI, run `unset OBERTH_AUTH_TOKEN` or close that terminal.
+
+From your test Git repository:
 
 ```text
 oberth run "fix the issue and run the relevant tests"
 oberth status
 oberth review
-oberth diff
+oberth diff <run-id>
 ```
 
 Oberth creates an isolated worktree and records the resulting diff, commands
 and verification evidence. The main checkout remains unchanged while the task
 runs.
 
+Copy the full run ID shown by `oberth review` and pass it to `oberth diff`
+and your decision. Decisions require the full ID so that a newer run in
+another repository cannot change which result you approve.
+
+For newline-delimited JSON events, add `--output stream-json` to `oberth run`.
+The CLI polls every two seconds and retries a temporarily rate-limited poll
+once without restarting the run. Press Ctrl+C to stop watching without
+cancelling the server-side run.
+
 After review:
 
 ```text
-oberth approve --note "tests and diff reviewed"
+oberth approve <run-id> --note "tests and diff reviewed"
 ```
 
 Or keep the change isolated:
 
 ```text
-oberth correct --note "handle the empty input case"
-oberth reject --note "outside the intended scope"
+oberth correct <run-id> --note "handle the empty input case"
+oberth reject <run-id> --note "outside the intended scope"
 ```
 
 Approval can fail if the main checkout is dirty or has diverged from the

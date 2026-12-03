@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )
 
@@ -22,18 +23,23 @@ type runDetails struct {
 }
 
 func resolveRun(id string) (runDetails, error) {
-	if id != "" {
-		var run runDetails
-		return run, apiUnwrapGET("/runs/"+id, &run)
+	if id == "" {
+		var runs []struct {
+			ID string `json:"id"`
+		}
+		if err := apiUnwrapGET("/runs", &runs); err != nil {
+			return runDetails{}, err
+		}
+		if len(runs) == 0 {
+			return runDetails{}, fmt.Errorf("no runs found")
+		}
+		id = runs[0].ID
 	}
-	var runs []runDetails
-	if err := apiUnwrapGET("/runs", &runs); err != nil {
+	var run runDetails
+	if err := apiUnwrapGET("/runs/"+id, &run); err != nil {
 		return runDetails{}, err
 	}
-	if len(runs) == 0 {
-		return runDetails{}, fmt.Errorf("no runs found")
-	}
-	return runs[0], nil
+	return run, nil
 }
 
 var resumeCmd = &cobra.Command{
@@ -106,14 +112,19 @@ var cancelCmd = &cobra.Command{
 func newOutcomeCommand(use, short, outcome string) *cobra.Command {
 	var note string
 	command := &cobra.Command{
-		Use:   use + " [run-id]",
+		Use:   use + " <run-id>",
 		Short: short,
-		Args:  cobra.MaximumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			id := ""
-			if len(args) == 1 {
-				id = args[0]
+		Args: func(_ *cobra.Command, args []string) error {
+			if len(args) != 1 {
+				return fmt.Errorf("%s requires one full run ID; use `oberth review` to find it", use)
 			}
+			if _, err := uuid.Parse(args[0]); len(args[0]) != 36 || err != nil {
+				return fmt.Errorf("invalid run ID %q; use the full ID shown by `oberth review`", args[0])
+			}
+			return nil
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			id := args[0]
 			run, err := resolveRun(id)
 			if err != nil {
 				return err
@@ -131,7 +142,7 @@ func newOutcomeCommand(use, short, outcome string) *cobra.Command {
 				if err := apiUnwrapPOST("/tasks/"+run.TaskID+"/run", `{}`, &accepted); err != nil {
 					return fmt.Errorf("correction recorded, but retry failed: %w", err)
 				}
-				fmt.Printf("Correction started as run %s\n", shortID(accepted.RunID))
+				fmt.Printf("Correction started as run %s\n", accepted.RunID)
 			}
 			return nil
 		},
@@ -217,7 +228,7 @@ var exportCmd = &cobra.Command{
 
 func formatRunReviewText(run runDetails) string {
 	formatted, _ := json.MarshalIndent(run.ResultBundle, "", "  ")
-	return fmt.Sprintf("Run %s · %s\n%s\n", shortID(run.ID), run.State, formatted)
+	return fmt.Sprintf("Run %s · %s\n%s\n", run.ID, run.State, formatted)
 }
 
 func init() {

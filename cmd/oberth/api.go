@@ -20,6 +20,7 @@ type APIError struct {
 	Message    string
 	Details    json.RawMessage
 	NextAction string
+	RetryAfter string
 }
 
 func (e *APIError) Error() string {
@@ -101,6 +102,7 @@ func apiRequest(method, path, body string) ([]byte, error) {
 			Status: resp.StatusCode, Code: envelope.Error.Code,
 			Message: envelope.Error.Message, Details: envelope.Error.Details,
 			NextAction: apiErrorNextAction(resp.StatusCode, envelope.Error.Code),
+			RetryAfter: resp.Header.Get("Retry-After"),
 		}
 	}
 	return data, nil

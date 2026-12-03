@@ -22,18 +22,23 @@ type runDetails struct {
 }
 
 func resolveRun(id string) (runDetails, error) {
-	if id != "" {
-		var run runDetails
-		return run, apiUnwrapGET("/runs/"+id, &run)
+	if id == "" {
+		var runs []struct {
+			ID string `json:"id"`
+		}
+		if err := apiUnwrapGET("/runs", &runs); err != nil {
+			return runDetails{}, err
+		}
+		if len(runs) == 0 {
+			return runDetails{}, fmt.Errorf("no runs found")
+		}
+		id = runs[0].ID
 	}
-	var runs []runDetails
-	if err := apiUnwrapGET("/runs", &runs); err != nil {
+	var run runDetails
+	if err := apiUnwrapGET("/runs/"+id, &run); err != nil {
 		return runDetails{}, err
 	}
-	if len(runs) == 0 {
-		return runDetails{}, fmt.Errorf("no runs found")
-	}
-	return runs[0], nil
+	return run, nil
 }
 
 var resumeCmd = &cobra.Command{

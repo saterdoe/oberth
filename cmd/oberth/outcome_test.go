@@ -42,3 +42,26 @@ func TestCorrectRecordsOutcomeThenStartsRetry(t *testing.T) {
 		t.Fatalf("unexpected calls: %v", calls)
 	}
 }
+
+func TestDiffWithoutIDLoadsLatestRunDetails(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/runs":
+			_, _ = w.Write([]byte(`{"data":[{"id":"run-1","state":"review"}]}`))
+		case "/api/v1/runs/run-1":
+			_, _ = w.Write([]byte(`{"data":{"id":"run-1","state":"review","result_bundle":{"verification_status":"passed","diff":[{"path":"README.md","status":"modified"}]}}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	parts := strings.Split(server.URL, ":")
+	port, _ := strconv.Atoi(parts[len(parts)-1])
+	previousPort := apiPort
+	apiPort = port
+	defer func() { apiPort = previousPort }()
+
+	if err := diffCmd.RunE(diffCmd, nil); err != nil {
+		t.Fatal(err)
+	}
+}

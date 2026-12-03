@@ -91,18 +91,34 @@ For the CLI on Linux or macOS:
 ```sh
 ./scripts/setup-cli.sh
 ./bin/oberth init
-./bin/oberth-server --config ./oberth.yaml
+./bin/oberth-server --config ./.oberth.yaml
+```
+
+Leave the service running. In another terminal, from the same directory:
+
+```sh
+export PATH="$PWD/bin:$PATH"
+oberth daemon-status
 ```
 
 Then configure a provider and run the health checks:
 
 ```text
 oberth provider add --name local --type ollama --base-url http://localhost:11434 --model <model>
+oberth provider list
 oberth provider verify <provider-id>
 oberth doctor
 ```
 
-Run a task from a Git repository:
+Before switching to your test Git repository, pass the local token to this
+terminal session so the CLI can still authenticate after you change directories:
+
+```sh
+export OBERTH_AUTH_TOKEN="$(cat ./data/local-token)"
+cd /path/to/test-repo
+```
+
+Run a task:
 
 ```text
 oberth run "fix the issue and run the relevant tests"

@@ -44,7 +44,15 @@ updates.
 ```sh
 ./scripts/setup-cli.sh
 ./bin/oberth init
-./bin/oberth-server --config ./oberth.yaml
+./bin/oberth-server --config ./.oberth.yaml
+```
+
+Leave the service running. The first start may download runtime dependencies
+before it is ready. In another terminal, from the same directory, run:
+
+```sh
+export PATH="$PWD/bin:$PATH"
+oberth daemon-status
 ```
 
 The service binds to loopback and requires a generated local token. Do not
@@ -86,7 +94,20 @@ for the capability contract, limitations, and deterministic local test scope.
 
 ## Run and review a task
 
-From a Git repository:
+On Linux or macOS, from the directory where you started the local service,
+set the token in your CLI terminal before switching to a clean test Git
+repository. The CLI otherwise looks for `data/local-token` in its current
+directory before checking the per-user config directory:
+
+```sh
+export OBERTH_AUTH_TOKEN="$(cat ./data/local-token)"
+cd /path/to/test-repo
+```
+
+Do not paste the token into commands, logs, or tracked files. After you're done
+using the CLI, run `unset OBERTH_AUTH_TOKEN` or close that terminal.
+
+From your test Git repository:
 
 ```text
 oberth run "fix the issue and run the relevant tests"

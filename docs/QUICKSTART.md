@@ -113,24 +113,28 @@ From your test Git repository:
 oberth run "fix the issue and run the relevant tests"
 oberth status
 oberth review
-oberth diff
+oberth diff <run-id>
 ```
 
 Oberth creates an isolated worktree and records the resulting diff, commands
 and verification evidence. The main checkout remains unchanged while the task
 runs.
 
+Copy the full run ID shown by `oberth review` and pass it to `oberth diff`
+and your decision. Decisions require the full ID so that a newer run in
+another repository cannot change which result you approve.
+
 After review:
 
 ```text
-oberth approve --note "tests and diff reviewed"
+oberth approve <run-id> --note "tests and diff reviewed"
 ```
 
 Or keep the change isolated:
 
 ```text
-oberth correct --note "handle the empty input case"
-oberth reject --note "outside the intended scope"
+oberth correct <run-id> --note "handle the empty input case"
+oberth reject <run-id> --note "outside the intended scope"
 ```
 
 Approval can fail if the main checkout is dirty or has diverged from the

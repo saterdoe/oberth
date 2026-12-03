@@ -124,15 +124,18 @@ Run a task:
 oberth run "fix the issue and run the relevant tests"
 oberth status
 oberth review
-oberth diff
+oberth diff <run-id>
 ```
+
+Copy the full run ID shown by `oberth review` and use it for the diff and
+your decision. This pins the decision to the run you reviewed.
 
 Finish with one explicit decision:
 
 ```text
-oberth approve --note "tests and diff reviewed"
-oberth correct --note "handle the empty input case"
-oberth reject --note "outside the intended scope"
+oberth approve <run-id> --note "tests and diff reviewed"
+oberth correct <run-id> --note "handle the empty input case"
+oberth reject <run-id> --note "outside the intended scope"
 ```
 
 The [Quickstart](docs/QUICKSTART.md) includes provider alternatives,

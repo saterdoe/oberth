@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -149,7 +152,16 @@ func branchLabel(branch string) string {
 	return branch
 }
 
+// Two GETs per tick leave headroom under the daemon's 120 requests/minute limit.
+const runStreamPollInterval = 2 * time.Second
+
 func streamRunEvents(cmd *cobra.Command, runID string) error {
+	return streamRunEventsWithWait(cmd, runID, func(delay time.Duration) error {
+		return waitRunPoll(cmd.Context(), delay)
+	})
+}
+
+func streamRunEventsWithWait(cmd *cobra.Command, runID string, wait func(time.Duration) error) error {
 	var cursor int64
 	for {
 		if err := cmd.Context().Err(); err != nil {
@@ -162,17 +174,17 @@ func streamRunEvents(cmd *cobra.Command, runID string) error {
 				Payload  json.RawMessage `json:"payload"`
 			} `json:"events"`
 		}
-		if err := apiUnwrapGET(fmt.Sprintf("/runs/%s/events?after=%d", runID, cursor), &replay); err != nil {
+		if err := runPollGET(fmt.Sprintf("/runs/%s/events?after=%d", runID, cursor), &replay, wait); err != nil {
 			return err
 		}
 		for _, event := range replay.Events {
-			fmt.Println(formatStreamEvent(streamEvent{
+			fmt.Fprintln(cmd.OutOrStdout(), formatStreamEvent(streamEvent{
 				RunID: runID, Sequence: event.Sequence, Type: event.Type, Payload: event.Payload,
 			}))
 			cursor = event.Sequence
 		}
 		var state runDetails
-		if err := apiUnwrapGET("/runs/"+runID, &state); err != nil {
+		if err := runPollGET("/runs/"+runID, &state, wait); err != nil {
 			return err
 		}
 		switch state.State {
@@ -181,11 +193,40 @@ func streamRunEvents(cmd *cobra.Command, runID string) error {
 		case "blocked", "cancelled", "failed", "interrupted":
 			return fmt.Errorf("run %s ended in state %s", shortID(runID), state.State)
 		}
-		select {
-		case <-cmd.Context().Done():
-			return cmd.Context().Err()
-		case <-time.After(500 * time.Millisecond):
+		if err := wait(runStreamPollInterval); err != nil {
+			return err
 		}
+	}
+}
+
+func runPollGET(path string, dest any, wait func(time.Duration) error) error {
+	err := apiUnwrapGET(path, dest)
+	apiErr, ok := asAPIError(err)
+	if !ok || apiErr.Status != http.StatusTooManyRequests {
+		return err
+	}
+
+	// The local daemon sends a delay in seconds. Use its one-minute
+	// window as a fallback for older daemons or malformed headers.
+	delay := time.Minute
+	if seconds, parseErr := strconv.ParseInt(apiErr.RetryAfter, 10, 32); parseErr == nil && seconds > 0 {
+		delay = time.Duration(seconds) * time.Second
+	}
+	if err := wait(delay); err != nil {
+		return err
+	}
+	// Retry the same GET only. Do not restart the run or advance its cursor.
+	return apiUnwrapGET(path, dest)
+}
+
+func waitRunPoll(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
 	}
 }
 

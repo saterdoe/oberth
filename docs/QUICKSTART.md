@@ -124,6 +124,11 @@ Copy the full run ID shown by `oberth review` and pass it to `oberth diff`
 and your decision. Decisions require the full ID so that a newer run in
 another repository cannot change which result you approve.
 
+For newline-delimited JSON events, add `--output stream-json` to `oberth run`.
+The CLI polls every two seconds and retries a temporarily rate-limited poll
+once without restarting the run. Press Ctrl+C to stop watching without
+cancelling the server-side run.
+
 After review:
 
 ```text

@@ -1,6 +1,6 @@
 module github.com/saterdoe/oberth
 
-go 1.25.0
+go 1.26.12
 
 require (
 	github.com/boundaryml/baml v0.222.0

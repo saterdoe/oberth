@@ -6,7 +6,7 @@ while public interfaces are still taking shape.
 
 ## Development requirements
 
-- Go 1.25 or newer
+- Go 1.26.12 or newer
 - Git
 - Node.js 22 or newer for the interface
 

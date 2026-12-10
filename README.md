@@ -59,7 +59,7 @@ portable installations.
 Requirements:
 
 - Git
-- Go 1.25 or newer
+- Go 1.26.12 or newer
 - Node.js 22 or newer when building the interface
 
 Build and launch the native app (recommended) with:

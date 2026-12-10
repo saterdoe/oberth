@@ -23,7 +23,7 @@ combinations with an explicit error.
 
 - Git: the version available on the supported OS must provide worktrees and the
   standard `status`, `diff`, `apply`, `merge`, `tag`, and `revert` operations.
-- Go: Go 1.25 or newer is required to build the CLI, local service, and desktop
+- Go: Go 1.26.12 or newer is required to build the CLI, local service, and desktop
   source.
 - Node.js: Node.js 22 or newer is required to build or test the web interface.
 - Shell: PowerShell is the supported automation shell on Windows; POSIX `sh` is

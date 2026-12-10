@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $go = (Get-Command go -ErrorAction SilentlyContinue).Source
 if (-not $go) {
-    throw "Go 1.25+ is required and was not found in PATH."
+    throw "Go 1.26.12 or newer is required and was not found in PATH."
 }
 
 $version = (& $go version)

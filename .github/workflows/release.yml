@@ -25,7 +25,7 @@ jobs:
             goos: darwin
             goarch: amd64
             suffix: ""
-          - os: macos-14
+          - os: macos-15
             goos: darwin
             goarch: arm64
             suffix: ""

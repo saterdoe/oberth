@@ -5,7 +5,7 @@ clean backup, and review every generated change before approval.
 
 ## Requirements
 
-- Go 1.25 or newer
+- Go 1.26.12 or newer
 - Git
 - Node.js 22 or newer when building the interface
 

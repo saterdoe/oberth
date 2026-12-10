@@ -77,7 +77,7 @@ if ($Stop) {
 $go = (Get-Command go -ErrorAction SilentlyContinue).Source
 $npm = (Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
-if (-not $go) { throw "Go 1.25+ is required. Install Go and run .\start.cmd again." }
+if (-not $go) { throw "Go 1.26.12 or newer is required. Install Go and run .\start.cmd again." }
 if (-not $npm) { throw "Node.js 22+ is required for the UI. Install Node.js and run .\start.cmd again." }
 if (-not $git) { throw "Git is required. Install Git and run .\start.cmd again." }
 
